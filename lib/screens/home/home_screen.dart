@@ -1,12 +1,87 @@
+// lib/screens/home/home_screen.dart
 import 'package:flutter/material.dart';
-import '../../core/constants/app_colors.dart';
-import 'event_detail_screen.dart'; // 👈 Importación agregada para la navegación
+import 'package:eventflow_ai/core/constants/app_colors.dart';
+import 'package:eventflow_ai/data/models/event_model.dart';
+import 'package:eventflow_ai/widgets/event_card.dart';
+import 'package:eventflow_ai/screens/home/event_detail_screen.dart';
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+class HomeScreen extends StatefulWidget {
+  final String userName;
+  final String userRole;
+  const HomeScreen({super.key, required this.userName, required this.userRole});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final List<Event> allEvents = const [
+    Event(
+      id: '1',
+      title: 'Boda Señor Alberto Gonzales',
+      dateTime: '19:00',
+      location: 'Salón Principal',
+      guests: 100,
+      status: 'En curso',
+      isEnCurso: true,
+    ),
+    Event(
+      id: '2',
+      title: '15 Años Joven Celeste García',
+      dateTime: 'Domingo 26 Abr 20:00',
+      location: 'Salón Principal',
+      guests: 45,
+      status: 'Próximo',
+      isEnCurso: false,
+    ),
+    Event(
+      id: '3',
+      title: 'Evento Empresarial ELFEC',
+      dateTime: 'Martes 28 Abr 21:00',
+      location: 'Salón Principal',
+      guests: 120,
+      status: 'Próximo',
+      isEnCurso: false,
+    ),
+    Event(
+      id: '4',
+      title: 'Graduación Joven Eric Morales',
+      dateTime: 'Sábado 2 May 19:00',
+      location: 'Salón Principal',
+      guests: 50,
+      status: 'Próximo',
+      isEnCurso: false,
+    ),
+  ];
+
+  late List<Event> filteredEvents;
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    filteredEvents = List.from(allEvents);
+    _searchController.addListener(_filterEvents);
+  }
+
+  void _filterEvents() {
+    final query = _searchController.text.toLowerCase().trim();
+    setState(() {
+      if (query.isEmpty) {
+        filteredEvents = List.from(allEvents);
+      } else {
+        filteredEvents = allEvents.where((event) => event.title.toLowerCase().contains(query)).toList();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    final Event? currentEvent = filteredEvents.where((e) => e.isEnCurso).isNotEmpty
+        ? filteredEvents.firstWhere((e) => e.isEnCurso)
+        : null;
+    final List<Event> upcomingEvents = filteredEvents.where((e) => !e.isEnCurso).toList();
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -15,274 +90,88 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Encabezado de Bienvenida
-              const Text(
-                'Bienvenido.',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textDark,
-                ),
-              ),
-              const Text(
-                'Antonio Garcia.',
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.textDark,
-                  height: 1.1,
-                ),
-              ),
-              const Text(
-                'Personal de Campo',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.textMuted,
-                ),
-              ),
+              const Text('Bienvenido.', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
+              Text(widget.userName, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.bold, height: 1.1)),
+              Text(widget.userRole, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: Colors.grey)),
               const SizedBox(height: 20),
-
-              // Barra de Búsqueda (Cápsula Negra)
               Container(
-                decoration: BoxDecoration(
-                  color: Colors.black,
-                  borderRadius: BorderRadius.circular(30),
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: const TextField(
-                  style: TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
+                decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(40)),
+                child: TextField(
+                  controller: _searchController,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: const InputDecoration(
                     hintText: 'Buscar Evento',
-                    hintStyle: TextStyle(color: Colors.white70, fontSize: 16),
+                    hintStyle: TextStyle(color: Colors.white70),
                     border: InputBorder.none,
-                    suffixIcon: Icon(Icons.search, color: Colors.white),
+                    contentPadding: EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+                    prefixIcon: Icon(Icons.search, color: Colors.white70),
                   ),
                 ),
               ),
               const SizedBox(height: 25),
-
-              // Listado de Eventos (Scrollable)
               Expanded(
-                child: ListView(
-                  physics: const BouncingScrollPhysics(),
-                  children: [
-                    const Text(
-                      'Hoy - Viernes 24 Abril',
-                      style: TextStyle(
-                        color: Colors.black38,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
+                child: filteredEvents.isEmpty
+                    ? const Center(child: Text('No se encontraron eventos'))
+                    : ListView(
+                        children: [
+                          const Text('Hoy - Viernes 24 Abril', style: TextStyle(color: Colors.black38, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 10),
+                          if (currentEvent != null)
+                            EventCard(
+                              title: currentEvent.title,
+                              time: currentEvent.dateTime,
+                              location: currentEvent.location,
+                              guests: currentEvent.guests,
+                              status: currentEvent.status,
+                              isEnCurso: currentEvent.isEnCurso,
+                              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailScreen(eventId: currentEvent.id))),
+                            ),
+                          if (currentEvent != null) const SizedBox(height: 25),
+                          if (upcomingEvents.isNotEmpty) const Text('Próximos Eventos', style: TextStyle(color: Colors.black38, fontWeight: FontWeight.bold)),
+                          if (upcomingEvents.isNotEmpty) const SizedBox(height: 10),
+                          ...upcomingEvents.map((e) => Padding(
+                                padding: const EdgeInsets.only(bottom: 15),
+                                child: EventCard(
+                                  title: e.title,
+                                  time: e.dateTime,
+                                  location: e.location,
+                                  guests: e.guests,
+                                  status: e.status,
+                                  isEnCurso: e.isEnCurso,
+                                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => EventDetailScreen(eventId: e.id))),
+                                ),
+                              )),
+                        ],
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    
-                    // Tarjeta: Boda Señor Alberto Gonzales
-                    _buildEventCard(
-                      title: 'Boda Señor\nAlberto\nGonzales',
-                      timeInfo: '19:00 Salon Principal 100 inivitados',
-                      status: 'En curso',
-                      isActive: true,
-                      context: context, // 👈 Context asignado
-                    ),
-                    const SizedBox(height: 25),
-
-                    const Text(
-                      'Proximos Eventos',
-                      style: TextStyle(
-                        color: Colors.black38,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-
-                    // Tarjeta: 15 Años Joven Celeste Garcia
-                    _buildEventCard(
-                      title: '15 Años\nJoven Celeste\nGarcia',
-                      timeInfo: 'Domigo 26 Abr 20:00 Salon Principal 45 inivitados',
-                      status: 'Proximo',
-                      isActive: false,
-                      context: context, // 👈 Context asignado
-                    ),
-                    const SizedBox(height: 15),
-
-                    // Tarjeta: Evento Empresarial ELFEC
-                    _buildEventCard(
-                      title: 'Evento\nEmpresarial\nELFEC',
-                      timeInfo: 'Martes 28 Abr 21:00 Salon Principal 120 inivitados',
-                      status: 'Proximo',
-                      isActive: false,
-                      context: context, // 👈 Context asignado
-                    ),
-                    const SizedBox(height: 15),
-
-                    // Tarjeta: Graduacion Joven Eric Morales
-                    _buildEventCard(
-                      title: 'Graduacion\nJoven\nEric Morales',
-                      timeInfo: 'Sabado 2 May 19:00 Salon Principal 50 inivitados',
-                      status: 'Proximo',
-                      isActive: false,
-                      context: context, // 👈 Context asignado
-                    ),
-                  ],
-                ),
               ),
             ],
           ),
         ),
       ),
-      
-      // Barra de Navegación Inferior idéntica al Mockup
-      bottomNavigationBar: _buildBottomNavigationBar(),
+      bottomNavigationBar: _buildBottomNavigationBar(context),
     );
   }
 
-  // Constructor de las Tarjetas de Eventos con su degradado y bordes particulares
-  Widget _buildEventCard({
-    required String title,
-    required String timeInfo,
-    required String status,
-    required bool isActive,
-    required BuildContext context, // 👈 Parámetro requerido agregado con éxito
-  }) {
-    return GestureDetector(
-      onTap: () {
-        // Si el título contiene 'Alberto', ejecutamos el salto de pantalla
-        if (title.contains('Alberto')) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const EventDetailScreen()),
-          );
-        }
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: const LinearGradient(
-            colors: [
-              Color(0xFFC4BDB0), // Tono grisáceo/crema del mockup
-              Color(0xFF9E988F),
-            ],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.1),
-              blurRadius: 10,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Stack(
-          children: [
-            // Línea negra vertical distintiva al lado izquierdo
-            Positioned(
-              left: 0,
-              top: 15,
-              bottom: 15,
-              child: Container(
-                width: 4,
-                color: Colors.black,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(20.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                            height: 1.1,
-                          ),
-                        ),
-                      ),
-                      // Badge de Estado (En curso / Proximo)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          status,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 15),
-                  Text(
-                    timeInfo,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black87,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // Barra de navegación personalizada
-  Widget _buildBottomNavigationBar() {
+  Widget _buildBottomNavigationBar(BuildContext context) {
     return Container(
       height: 80,
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Colors.black12, width: 1.5)),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildNavItem(label: 'Eventos', isSelected: true),
-          _buildNavItem(label: 'Inventario', isSelected: false),
-          _buildNavItem(label: 'Perfil', isSelected: false),
-        ],
-      ),
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: Colors.black12))),
+      child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+        _buildNavItem('Eventos', true, () {}),
+        _buildNavItem('Inventario', false, () => Navigator.pushReplacementNamed(context, '/inventory')),
+        _buildNavItem('Perfil', false, () => Navigator.pushReplacementNamed(context, '/profile')),
+      ]),
     );
   }
 
-  Widget _buildNavItem({required String label, required bool isSelected}) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: 75,
-          height: 12,
-          decoration: BoxDecoration(
-            color: isSelected ? Colors.black : const Color(0xFFB0B0B0),
-            borderRadius: BorderRadius.circular(6),
-          ),
-        ),
+  Widget _buildNavItem(String label, bool isSelected, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+        Container(width: 75, height: 12, decoration: BoxDecoration(color: isSelected ? Colors.black : Colors.grey.shade300, borderRadius: BorderRadius.circular(6))),
         const SizedBox(height: 4),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: isSelected ? Colors.black : const Color(0xFFB0B0B0),
-          ),
-        ),
-      ],
+        Text(label.toUpperCase(), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: isSelected ? Colors.black : Colors.grey.shade400)),
+      ]),
     );
   }
 }
